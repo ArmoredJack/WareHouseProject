@@ -1,0 +1,36 @@
+services:
+
+  app:
+    build: .
+    container_name: node-server
+    ports:
+      - "8000:8000" 
+    volumes:
+      - ./main:/usr/src/app # Sincronizza il tuo codice locale con il contenitore
+      - /usr/src/app/node_modules # Evita che le node_modules locali sovrascrivano quelle nel container
+    environment:
+      - NODE_ENV=development
+    env_file:
+      - secret.env
+    depends_on:   #wait for the dependent service to be running
+      db:
+        condition: service_healthy
+  
+  db:         #name of the service
+    image: postgres   #name of the image
+    ports:
+      - "5434:5432" #host_port:container_port
+    environment:
+      - POSTGRES_DB=warehouse_db
+      - POSTGRES_PASSWORD=Ask!Me021?
+      - POSTGRES_USER=warehouse
+    volumes:
+      - ./data/db/init.sql:/docker-entrypoint-initdb.d/init.sql #start-up sql script
+      - ./data/persistence/:/var/lib/postgresql
+    healthcheck:        #we use it to check the status of a service
+      test: ["CMD-SHELL", "pg_isready -U warehouse -d warehouse_db"] #we test if the postgresql service is running
+      interval: 5s  #interval at which the test is executed
+      timeout: 10s  #max amount of time of the checking
+      retries: 50 #how many failures are allowed
+
+ 
